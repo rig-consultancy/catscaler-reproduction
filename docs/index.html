@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CATScaler project guide</title>
+<meta name="claude:search" content="An easy, illustrated guide to the CATScaler project: a Python reimplementation of a forecasting-based autoscaler for cloud apps on Kubernetes. It walks through the pipeline from metrics to forecast to pod count, every folder and file, how to run it, and the results against the original paper. Looks like a technical explainer website with a metro-style pipeline diagram, code maps and bar charts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical explainer for a student reading their own codebase
+   IDEA a transit map: data rides one line through five stations to become pods
+   PICTURE the live pipeline, a token travelling Prometheus -> forecaster -> LightGBM -> manager -> Kubernetes, pods stacking at the end
+   COLOUR ice ground, deep ink, hot pink for the moving thing and key figures
+   TYPE Space Grotesk display + Inter text
+   LAYOUT title across the top, pipeline full width beneath; sections as bands with text beside drawings; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e4f3f8);--pink:#ff2e7e;--panel:light-dark(#ffffff,#0b2f3d);--line:light-dark(#b5d6e1,#1d4b5c);--soft:light-dark(#4a6773,#9bbcc8);--teal:light-dark(#0a7c8c,#5fd0de)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(26px,3.2vw,36px);margin-bottom:14px}
+h3{font-size:20px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+a{color:var(--teal)}
+code{font:14px/1.4 "JetBrains Mono",ui-monospace,monospace;overflow-wrap:anywhere;background:var(--panel);padding:1px 5px;border-radius:4px}
+pre{overflow-x:auto;background:#06222e;color:#e4f3f8;padding:14px 16px;border-radius:8px;margin:0;font:14px/1.5 "JetBrains Mono",ui-monospace,monospace}
+pre code{background:none;padding:0;color:inherit}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--panel)}
+.ink{background:#06222e;color:#e4f3f8}
+.ink a{color:#ff7fae}
+.lead{font-size:18px;max-width:62ch;color:var(--soft);margin-top:14px}
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px)}
+.nav a{flex:none;padding:10px 12px;border-radius:6px;text-decoration:none;color:var(--ink);font-weight:600;font-size:14px}
+.nav a:hover,.nav a:focus-visible{background:var(--panel);outline:2px solid var(--pink);outline-offset:-2px}
+@media(max-width:900px){.nav{position:static}}
+.fig{position:relative;min-height:260px;margin-top:22px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Inter,system-ui,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:14px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:16px}
+.alt .card{background:var(--bg)}
+.card p{font-size:15px;margin:0}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:var(--pink);margin-bottom:4px}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.steps li{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:10px;align-items:start}
+.steps b.n{display:grid;place-items:center;width:2em;height:2em;border-radius:50%;background:var(--pink);color:#fff;font-family:"Space Grotesk";font-size:15px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.flow span{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:14px;font-weight:600}
+.flow i{font-style:normal;color:var(--pink);font-weight:700}
+.flow .hot{background:var(--pink);color:#fff;border-color:var(--pink)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:"Space Grotesk";font-size:14px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bars{display:grid;gap:10px;margin-top:10px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.4em;gap:10px;align-items:center;font-size:15px}
+.track{position:relative;height:26px;background:var(--bg);border-radius:4px}
+.alt .track{background:var(--bg)}
+.track div{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.track .ours{background:var(--teal)}
+.track .paper{background:var(--pink);top:9px;bottom:9px}
+.track .naive{width:2px;background:var(--ink);top:-4px;bottom:-4px}
+.key{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--soft);margin-top:8px}
+.key b{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.big{font-family:"Space Grotesk";font-size:clamp(34px,5vw,48px);line-height:1;color:var(--pink)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:14px;margin:18px 0}
+.stats div{border-top:3px solid var(--pink);padding-top:8px;font-size:15px}
+.copy{float:right;font:600 13px Inter;background:var(--pink);color:#fff;border:0;border-radius:5px;padding:6px 10px;min-height:32px;cursor:pointer;margin:6px}
+.copy:focus-visible{outline:2px solid var(--ink)}
+.cmd{position:relative}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-top:10px;background:var(--bg)}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+footer{font-size:14px;color:#9bbcc8}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:6.5em minmax(0,1fr) 3em}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);font-weight:600;flex:none}.fig{min-height:520px}}
+@media(prefers-reduced-motion:reduce){.tok{display:none}}
+</style>
+</head>
+<body>
+
+<header class="band">
+  <div class="wrap">
+    <h1>CATScaler, explained simply</h1>
+    <p class="lead">This project predicts how busy a cloud app will be over the next few hours, then adds or removes Kubernetes pods <em>before</em> the load arrives. It rebuilds the 2025 IEEE TSC paper by Meng et al. from scratch in Python, then tests whether the paper's results hold up.</p>
+    <div class="fig" id="hero"><svg id="pipe" role="img" aria-label="Pipeline: Prometheus metrics, then the forecaster, then LightGBM, then the instance manager, then Kubernetes pods"></svg></div>
+  </div>
+</header>
+
+<nav class="nav" aria-label="Sections">
+  <a href="#big-picture">Big picture</a><a href="#files">Files</a><a href="#data">1 Data</a><a href="#model">2 Model</a><a href="#training">3 Training</a><a href="#scaler">4 Scaler</a><a href="#manager">5 Manager</a><a href="#service">6 Live service</a><a href="#run">How to run</a><a href="#results">Results</a><a href="#words">Glossary</a>
+</nav>
+
+<section class="band alt" id="big-picture">
+  <div class="wrap two">
+    <div>
+      <h2>The problem: autoscalers react too late</h2>
+      <p>Kubernetes' normal autoscaler (HPA) looks at CPU <em>right now</em>. When traffic jumps, it adds pods, but new pods take a minute or two to start, so users feel the slowdown first.</p>
+      <p>CATScaler is <strong>proactive</strong>. It learns the pattern of past load, forecasts the next 144 minutes, works out how many pods that load needs, and schedules the change ahead of time.</p>
+    </div>
+    <div>
+      <h3>The idea in one line</h3>
+      <div class="flow"><span>Past 144 min of metrics</span><i>→</i><span class="hot">Forecast next 144 min</span><i>→</i><span>Pods needed</span><i>→</i><span>Scale early</span></div>
+      <p>Two machine-learning models do the work: a <strong>Transformer with convolutions</strong> (the forecaster) and a <strong>LightGBM</strong> regressor (turns a forecast into a pod count). Everything else is plumbing around them.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="files">
+  <div class="wrap">
+    <h2>Where everything lives</h2>
+    <p>About 1,800 lines of Python. Read them in this order and the project makes sense.</p>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>File</th><th>What it does</th><th>Step</th></tr></thead>
+      <tbody id="filerows"></tbody>
+    </table></div>
+    <p style="margin-top:14px">Plus <code>outputs/</code> (trained models, metrics and <code>REPORT.md</code>), <code>data/huawei_private/</code> (the dataset cache) and <code>tests/test_core.py</code> (8 quick sanity tests).</p>
+  </div>
+</section>
+
+<section class="band alt" id="data">
+  <div class="wrap two">
+    <div>
+      <span class="tag">Step 1 · data/huawei.py, data/windows.py</span>
+      <h2>Turn a messy trace into training windows</h2>
+      <p>The data is the public <strong>Huawei Private Cloud 2023</strong> trace: per-minute readings for 200 serverless functions over 141 days (spread across 235 calendar days, so there are holes).</p>
+      <ul class="steps">
+        <li><b class="n">a</b><div><code>huawei.py</code> reads thousands of daily CSVs once and saves one array of shape <em>(6 metrics × time × 200 functions)</em> to an <code>.npz</code> cache.</div></li>
+        <li><b class="n">b</b><div><code>windows.py</code> picks the 20 best-covered functions, fills gaps of 5 minutes or less, and takes the log of request counts.</div></li>
+        <li><b class="n">c</b><div>Each function is split by time: first 80% train, next 10% validation, last 10% test. Z-score uses training stats only, so the test is never peeked at.</div></li>
+        <li><b class="n">d</b><div>It cuts sliding windows: 144 minutes in, 144 minutes out. A window that crosses a hole in the trace is thrown away.</div></li>
+      </ul>
+    </div>
+    <div>
+      <h3>One training example</h3>
+      <div class="fig" style="min-height:240px"><svg id="win" role="img" aria-label="A window: 144 past minutes as input, 144 future minutes as the target"></svg></div>
+      <p style="font-size:15px;color:var(--soft)">Four input channels per minute: <code>cpu_usage</code> (channel 0, the main target), <code>memory_usage</code>, <code>requests</code>, <code>instances</code>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="model">
+  <div class="wrap">
+    <span class="tag">Step 2 · models/catscaler.py</span>
+    <h2>The forecaster: a Transformer with a convolution side-branch</h2>
+    <p>The model splits each signal into a smooth <strong>trend</strong> and a wiggly <strong>residual</strong>, forecasts each in its own way, then adds them back.</p>
+    <div class="scroll"><div class="flow" style="flex-wrap:nowrap">
+      <span>Input 144×4</span><i>→</i><span>RevIN normalise</span><i>→</i><span>Moving average splits trend / residual</span><i>→</i><span class="hot">Residual → 2 CAT blocks → MLP decoder</span><i>+</i><span>Trend → one Linear layer × W</span><i>→</i><span>RevIN undo</span><i>→</i><span>Output 144×4</span>
+    </div></div>
+    <div class="grid3" style="margin-top:18px">
+      <div class="card"><span class="tag">RevIN</span><h3>Removes each window's level</h3><p>Subtracts the window's own mean and divides by its spread, then puts them back at the end. Helps when a function is busier this week than last.</p></div>
+      <div class="card"><span class="tag">MovingAvgDecomp</span><h3>Trend vs residual</h3><p>A 25-minute moving average is the trend; whatever is left is the residual. The trend is easy, so a single linear layer forecasts it.</p></div>
+      <div class="card"><span class="tag">CATBlock</span><h3>Attention + convolution, added</h3><p>Self-attention sees long-range patterns; a depth-wise convolution sees local bumps. Their outputs are summed (paper Eq. 5), then a feed-forward layer.</p></div>
+      <div class="card"><span class="tag">MLP decoder</span><h3>Cheaper than a Transformer decoder</h3><p>Flattens all 144 steps and maps them straight to the 144 future steps in one go, rather than predicting one minute at a time.</p></div>
+      <div class="card"><span class="tag">baselines.py</span><h3>Four models to beat</h3><p>Plain Transformer, pCNN-LSTM, CNN-GRU and DLinear, written compactly so they share the same data and training.</p></div>
+      <div class="card"><span class="tag">registry.py</span><h3>One name per model</h3><p>Maps names like <code>catscaler</code> or <code>trans_mlp_cam</code> to a constructor. The ablations are CATScaler with parts switched off.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="training">
+  <div class="wrap two">
+    <div>
+      <span class="tag">Step 3 · train.py</span>
+      <h2>Training is a standard PyTorch loop</h2>
+      <p>One global model learns from all 20 functions' windows pooled together. Adam optimiser, learning rate 0.001, batch 256, MSE loss.</p>
+      <p>After each epoch it checks the validation loss and saves <code>best.pt</code> when it improves. Five epochs without improvement and it stops early (most runs stop after 8 to 20 epochs).</p>
+      <p>Finally it scores the test split (MSE, MAE, RMSE) and two "naive" guesses for honesty: repeat the last value, and repeat the window's average.</p>
+    </div>
+    <div>
+      <h3>What each run writes</h3>
+      <pre><code>outputs/catscaler_P144/
+  best.pt          # model weights + settings
+  metrics.json     # test MSE/MAE/RMSE, naive scores, loss history
+  test_preds.npz   # every test forecast vs truth</code></pre>
+      <p style="margin-top:12px;font-size:15px">GPU is picked automatically: CUDA, then Apple MPS, then CPU. <code>predictor.py</code> wraps a saved checkpoint so later steps can call <code>Forecaster.predict</code> in real units.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="scaler">
+  <div class="wrap two">
+    <div>
+      <span class="tag">Step 4 · scaling/features.py, train_scaler.py</span>
+      <h2>From "how busy" to "how many pods"</h2>
+      <p>A forecast says CPU will be at some level; it doesn't say how many pods to run. A second model learns that mapping.</p>
+      <p>For each future minute it builds a row of 13 features: hour, weekday, forecast CPU cores and memory MB, the target utilisation (say 60%), recent averages, current pods, pod size limits and how far ahead the minute is.</p>
+      <p>The answer it learns (the label) is the pod count that would have kept the <em>real</em> load at the target. So LightGBM also learns to correct the forecaster's mistakes.</p>
+    </div>
+    <div>
+      <h3>The core formula</h3>
+      <pre><code>pods = max( ceil(cpu_cores / (cpu_target × cpu_per_pod)),
+            ceil(mem_mb    / (mem_target × mem_per_pod)) )</code></pre>
+      <p style="margin-top:12px">Four regressors are compared (ElasticNet, Random Forest, XGBoost, LightGBM). LightGBM is saved to <code>outputs/scaler/lightgbm_scaler.joblib</code>.</p>
+      <p style="font-size:15px;color:var(--soft)">Interesting finding: simply applying this formula to the forecast beat all four learned regressors on this data.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="manager">
+  <div class="wrap two">
+    <div>
+      <span class="tag">Step 5 · scaling/manager.py</span>
+      <h2>The manager stops pods flapping up and down</h2>
+      <p>The plan is a list of "at time <em>t</em>, have <em>n</em> pods" tasks in a first-in-first-out queue. Every tick, <code>ResourceManager.step</code> checks each task:</p>
+      <ul class="steps">
+        <li><b class="n">?</b><div>Does the app still exist? No → drop it.</div></li>
+        <li><b class="n">?</b><div>Is it due within the next interval? No → put it back for later.</div></li>
+        <li><b class="n">?</b><div>Did we scale in the last 3 minutes (cool-down)? Yes → wait.</div></li>
+        <li><b class="n">✓</b><div>Otherwise clamp to min/max pods and tell the backend to scale.</div></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Two backends, same code</h3>
+      <p><code>DryRunBackend</code> only records what it would do, for tests and simulation. <code>KubernetesBackend</code> patches the real Deployment's replica count.</p>
+      <h3 style="margin-top:18px">Testing it offline: simulate.py</h3>
+      <p>Replays the Huawei test split minute by minute under three policies: normal HPA, CATScaler, and a perfect "oracle". New pods take 2 minutes to be ready. It counts SLA violations (any minute over 90% utilisation), average pods and churn.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="service">
+  <div class="wrap two">
+    <div>
+      <span class="tag">Step 6 · service.py, deploy/k8s, Dockerfile</span>
+      <h2>Running it for real in a cluster</h2>
+      <p><code>service.py</code> is a small Flask app plus a background loop. Every 10 minutes it pulls the last 144 minutes from <strong>Prometheus</strong>, forecasts, asks LightGBM for pod counts and hands the plan to the manager, which ticks every 15 seconds.</p>
+      <p>Settings live in <code>configs/service.yaml</code>: Prometheus URL, which apps to manage, their min/max pods, pod sizes, target utilisation and the PromQL queries.</p>
+    </div>
+    <div>
+      <h3>Endpoints</h3>
+      <div class="scroll"><table>
+        <thead><tr><th>Route</th><th>Returns</th></tr></thead>
+        <tbody>
+          <tr><td><code>GET /healthz</code></td><td>Is the service alive</td></tr>
+          <tr><td><code>POST /predict</code></td><td>Send 144 rows of history, get a pod plan</td></tr>
+          <tr><td><code>GET /plans</code></td><td>The latest plan for each app</td></tr>
+        </tbody>
+      </table></div>
+      <p style="margin-top:12px"><code>deploy/k8s/catscaler.yaml</code> creates the ServiceAccount and Role (permission to scale), ConfigMap, Deployment, storage, Service, and a CronJob that retrains on schedule.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="run">
+  <div class="wrap">
+    <h2>How to run it, start to finish</h2>
+    <div class="two">
+      <ul class="steps" id="runsteps"></ul>
+      <div>
+        <p>Every training command skips runs that already have <code>metrics.json</code>, so <code>run_all.sh</code> can be stopped and restarted safely. Logs go to <code>outputs/logs/</code>.</p>
+        <details><summary>Useful <code>train.py</code> options</summary>
+          <p style="margin-top:8px;font-size:15px"><code>--model</code> catscaler, dlinear, transformer, cnn_gru, pcnn_lstm, trans_mlp, trans_mlp_cam · <code>--pred-len</code> 48 / 96 / 144 · <code>--targets 0 1</code> forecast CPU and memory · <code>--resample 5</code> average into 5-minute bins · <code>--n-functions</code> how many functions · <code>--min-instances 8</code> only big functions · <code>--device</code> cpu / cuda / mps.</p>
+        </details>
+        <details><summary>Why OMP_NUM_THREADS=1 on macOS</summary>
+          <p style="margin-top:8px;font-size:15px">PyTorch and LightGBM/XGBoost bring different OpenMP libraries that crash when loaded together. <code>scaling/__init__.py</code> loads the tree libraries first and pins one thread to avoid it.</p>
+        </details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="results">
+  <div class="wrap">
+    <h2>Result: the pipeline works, but the paper's accuracy doesn't reproduce</h2>
+    <div class="stats">
+      <div><span class="big">0.370</span><br>our CATScaler test MSE at 144 steps</div>
+      <div><span class="big">0.042</span><br>the paper's reported MSE, about 9× lower</div>
+      <div><span class="big">−16%</span><br>fewer pods than HPA in the replay, with half the churn</div>
+      <div><span class="big">5.1%</span><br>SLA-violation minutes vs HPA's 0.7%: the cost of fewer pods</div>
+    </div>
+    <h3>Forecast error at 144 steps (lower is better)</h3>
+    <div class="bars" id="bars"></div>
+    <div class="key"><span><b style="background:var(--teal)"></b>Ours</span><span><b style="background:var(--pink)"></b>Paper</span><span><b style="background:var(--ink);width:2px"></b>Best naive guess (0.421)</span></div>
+    <div class="two" style="margin-top:28px">
+      <div>
+        <h3>What this means</h3>
+        <p>All five models land within about 0.03 of each other and beat the naive guess by only 12–19%. CATScaler isn't clearly best, and removing its convolution or RevIN doesn't hurt it.</p>
+        <p>Averaging into 5- or 10-minute bins lowers errors (best 0.142), and with 5-minute bins CATScaler does rank first, but still about 3× worse than the paper's number.</p>
+      </div>
+      <div>
+        <h3>Likely reasons for the gap</h3>
+        <p>The paper doesn't say which functions it used, how it aggregated or normalised the data, or its model sizes. Its Alibaba dataset isn't public, and its Table VIII is a live 4-node cluster, which this project only approximates with a replay. Full numbers are in <code>outputs/REPORT.md</code>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="words">
+  <div class="wrap">
+    <h2>Words you'll meet</h2>
+    <div class="grid3" id="gloss"></div>
+  </div>
+</section>
+
+<footer class="band ink">
+  <div class="wrap">
+    <p>Based on F. Meng, H. Dai, G. Cong, B. Zhu, H. Zhao, "CATScaler: A Convolution-Augmented Transformer Scaling Framework for Cloud-Native Applications", IEEE Transactions on Services Computing 18(5), 2025. Data: <a href="https://github.com/sir-lab/data-release">sir-lab/data-release</a> (Huawei Private 2023).</p>
+    <p style="margin:0">Guide to the <code style="background:#0b2f3d;color:#e4f3f8">catscaler/</code> codebase. Numbers come from this project's <code style="background:#0b2f3d;color:#e4f3f8">outputs/REPORT.md</code>.</p>
+  </div>
+</footer>
+
+<script>
+{
+const files=[
+ ["data/huawei.py","Reads the raw Huawei CSVs once into a fast .npz cache; finds gap-free stretches","1"],
+ ["data/windows.py","Cleans, splits 80/10/10, z-scores and cuts 144-in / 144-out windows","1"],
+ ["models/catscaler.py","The main model: RevIN, trend/residual split, CAT blocks, MLP decoder","2"],
+ ["models/baselines.py","Comparison models: Transformer, pCNN-LSTM, CNN-GRU, DLinear","2"],
+ ["models/registry.py","Name → model lookup, including ablation variants","2"],
+ ["train.py","Trains any model, early-stops, saves best.pt and metrics.json","3"],
+ ["predictor.py","Loads a checkpoint and forecasts in real (un-normalised) units","3"],
+ ["scaling/features.py","Builds the 13 features and the 'pods needed' label","4"],
+ ["scaling/train_scaler.py","Trains and compares 4 regressors; saves LightGBM","4"],
+ ["scaling/manager.py","FIFO queue, cool-down and timing checks; dry-run or Kubernetes backend","5"],
+ ["scaling/simulate.py","Offline replay: HPA vs CATScaler vs oracle","5"],
+ ["service.py","Flask API + loop: Prometheus → forecast → pods → scale","6"],
+ ["scripts/run_all.sh, make_report.py","Run every experiment; write REPORT.md and figures","–"]];
+document.getElementById('filerows').innerHTML=files.map(f=>`<tr><td data-l="File"><code>${f[0]}</code></td><td data-l="Does">${f[1]}</td><td data-l="Step" class="num">${f[2]}</td></tr>`).join('');
+
+const runs=[
+ ["Install","uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt"],
+ ["Get the data","# unzip the Huawei trace into data/huawei_private/raw/, then:\n.venv/bin/python -m catscaler.data.huawei"],
+ ["Run every experiment","./scripts/run_all.sh"],
+ ["Write the report","./scripts/run_smooth.sh\n.venv/bin/python scripts/make_report.py"],
+ ["Run the tests",".venv/bin/python -m pytest -q tests"],
+ ["Try the service safely",".venv/bin/python -m catscaler.service --config configs/service.yaml --dry-run"]];
+const rs=document.getElementById('runsteps');
+rs.innerHTML=runs.map((r,i)=>`<li><b class="n">${i+1}</b><div><strong>${r[0]}</strong><div class="cmd" style="margin-top:6px"><button class="copy" data-i="${i}" type="button">Copy</button><pre><code>${r[1]}</code></pre></div></div></li>`).join('');
+rs.addEventListener('click',e=>{const b=e.target.closest('.copy');if(!b)return;navigator.clipboard.writeText(runs[+b.dataset.i][1]).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1400)}).catch(()=>{b.textContent='Select text';});});
+
+const res=[["CATScaler",.370,.042],["DLinear",.347,.113],["Transformer",.350,.183],["CNN-GRU",.340,.165],["pCNN-LSTM",.358,.181]];
+const mx=.45;
+document.getElementById('bars').innerHTML=res.map(r=>`<div class="bar"><strong>${r[0]}</strong><div class="track" aria-label="ours ${r[1]}, paper ${r[2]}"><div class="ours" style="width:${r[1]/mx*100}%"></div><div class="paper" style="width:${r[2]/mx*100}%"></div><div class="naive" style="left:${.421/mx*100}%"></div></div><span class="num" style="text-align:right">${r[1].toFixed(3)}</span></div>`).join('');
+
+const gloss=[["Pod","One running copy of the app in Kubernetes. More pods, more capacity, more cost."],["HPA","Kubernetes' built-in Horizontal Pod Autoscaler. Reacts to current CPU."],["Prometheus","The monitoring system that stores the per-minute CPU, memory and request metrics."],["Z-score","Subtract the mean and divide by the standard deviation, so all channels share one scale."],["MSE / MAE / RMSE","Average squared error, average absolute error, and the square root of MSE."],["Ablation","Remove one part of the model to see how much it mattered."],["SLA violation","A minute where pods were overloaded (over 90% utilisation here)."],["Churn","How many pods were added and removed in total. Lower is calmer."],["Cool-down","A wait after each scaling action so the system doesn't flap."]];
+document.getElementById('gloss').innerHTML=gloss.map(g=>`<div class="card"><h3>${g[0]}</h3><p>${g[1]}</p></div>`).join('');
+
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const pipe=document.getElementById('pipe');
+const st=[["Prometheus","metrics, every minute"],["Forecaster","next 144 min of load"],["LightGBM","pods needed"],["Manager","queue + cool-down"],["Kubernetes","pods ready early"]];
+const drawPipe=()=>{
+  const W=pipe.clientWidth,H=pipe.clientHeight,v=W<600;
+  const pts=st.map((s,i)=>v?[W*.22,40+i*(H-90)/4]:[60+i*(W-120)/4,H*.42]);
+  const d='M'+pts.map(p=>p.join(',')).join(' L');
+  let g=`<path id="route" d="${d}" fill="none" stroke="var(--ink)" stroke-width="12" stroke-linecap="round"/>`;
+  g+=`<path d="${d}" fill="none" stroke="var(--teal)" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round"/>`;
+  pts.forEach((p,i)=>{
+    const hot=i===1;
+    g+=`<circle cx="${p[0]}" cy="${p[1]}" r="${hot?20:15}" fill="${hot?'var(--pink)':'var(--panel)'}" stroke="var(--ink)" stroke-width="5"/>`;
+    const tx=v?p[0]+34:i===0?p[0]-16:i===4?p[0]+16:p[0],ty=v?p[1]-2:p[1]+(i%2?-44:48),an=v?'start':i===0?'start':i===4?'end':'middle';
+    g+=`<text x="${tx}" y="${ty}" text-anchor="${an}" font-size="17" font-weight="700" fill="var(--ink)" style="font-family:'Space Grotesk',system-ui,sans-serif">${st[i][0]}</text>`;
+    g+=`<text x="${tx}" y="${ty+19}" text-anchor="${an}" font-size="14" fill="var(--soft)">${st[i][1]}</text>`;
+  });
+  const last=pts[4];
+  if(!v){for(let k=0;k<6;k++){const x=last[0]-30+(k%3)*20,y=H*.42-70-Math.floor(k/3)*18;g+=`<rect class="pod" x="${x}" y="${y}" width="16" height="14" rx="3" fill="var(--teal)" opacity="${k<4?1:.35}"/>`;}}
+  g+=`<circle class="tok" r="8" fill="var(--pink)" stroke="var(--bg)" stroke-width="3"><animateMotion dur="6s" repeatCount="indefinite"><mpath href="#route"/></animateMotion></circle>`;
+  pipe.innerHTML=g;
+};
+const ro1=new ResizeObserver(drawPipe);ro1.observe(pipe);
+
+const win=document.getElementById('win');
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const series=[];for(let i=0;i<288;i++){seed=seed;series.push(.5+.28*Math.sin(i/288*Math.PI*4-1)+.12*Math.sin(i/9)+(rnd()-.5)*.14);}
+const drawWin=()=>{
+  const W=win.clientWidth,H=win.clientHeight,L=10,R=10,T=34,B=34,mid=L+(W-L-R)/2;
+  const x=i=>L+i/287*(W-L-R),y=v=>T+(1-v)*(H-T-B);
+  const a=series.slice(0,145).map((v,i)=>`${x(i)},${y(v)}`).join(' ');
+  const b=series.slice(144).map((v,i)=>`${x(i+144)},${y(v)}`).join(' ');
+  win.innerHTML=`<rect x="${mid}" y="${T-6}" width="${W-R-mid}" height="${H-T-B+12}" fill="var(--pink)" opacity=".12"/>
+  <polyline points="${a}" fill="none" stroke="var(--teal)" stroke-width="2.5"/>
+  <polyline points="${b}" fill="none" stroke="var(--pink)" stroke-width="2.5"/>
+  <line x1="${mid}" x2="${mid}" y1="${T-6}" y2="${H-B+6}" stroke="var(--ink)" stroke-dasharray="4 4"/>
+  <text x="${L}" y="20" font-size="14" font-weight="600" fill="var(--ink)">Input: past 144 min</text>
+  <text x="${W-R}" y="20" font-size="14" font-weight="600" fill="var(--pink)" text-anchor="end">Target: next 144 min</text>
+  <text x="${mid}" y="${H-10}" font-size="14" fill="var(--soft)" text-anchor="middle">now</text>`;
+};
+const ro2=new ResizeObserver(drawWin);ro2.observe(win);
+}
+</script>
+</body>
+</html>
