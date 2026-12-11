@@ -1,0 +1,305 @@
+{
+  "args": {
+    "scaler": "outputs/scaler/lightgbm_scaler.joblib",
+    "data": "data/huawei_private/huawei_private.npz",
+    "target": 0.6,
+    "sla_util": 0.9,
+    "startup": 2,
+    "cooldown": 3,
+    "decide_every": 10,
+    "min_pods": 1,
+    "max_pods": 200,
+    "functions": null,
+    "out": "outputs/simulation.json"
+  },
+  "summary": {
+    "hpa": {
+      "sla_violation_rate": 0.006644684252597921,
+      "cpu_util_avg": 0.3764885962662736,
+      "mem_util_avg": 0.48187759563226545,
+      "pods_avg": 20.226293964828137,
+      "pod_minutes": 404849.5,
+      "churn": 9935.875,
+      "scale_actions": 952.125,
+      "minutes": 20016.0
+    },
+    "catscaler": {
+      "sla_violation_rate": 0.051115357713828934,
+      "cpu_util_avg": 0.4189672286763159,
+      "mem_util_avg": 0.5198859916154206,
+      "pods_avg": 16.91007818745004,
+      "pod_minutes": 338472.125,
+      "churn": 4764.125,
+      "scale_actions": 1444.5,
+      "minutes": 20016.0
+    },
+    "oracle": {
+      "sla_violation_rate": 0.0,
+      "cpu_util_avg": 0.3877585692424304,
+      "mem_util_avg": 0.4921513565414161,
+      "pods_avg": 18.52549210631495,
+      "pod_minutes": 370806.25,
+      "churn": 34728.75,
+      "scale_actions": 4757.75,
+      "minutes": 20016.0
+    }
+  },
+  "per_function": {
+    "194": {
+      "oracle": {
+        "sla_violation_rate": 0.0,
+        "cpu_util_avg": 0.352571137548605,
+        "mem_util_avg": 0.5731638955271181,
+        "pods_avg": 25.300559552358113,
+        "pod_minutes": 506416.0,
+        "churn": 5795.0,
+        "scale_actions": 2701,
+        "minutes": 20016
+      },
+      "hpa": {
+        "sla_violation_rate": 0.0008992805755395684,
+        "cpu_util_avg": 0.34837904734246655,
+        "mem_util_avg": 0.5681826432107974,
+        "pods_avg": 25.533273381294965,
+        "pod_minutes": 511074.0,
+        "churn": 1882.0,
+        "scale_actions": 268,
+        "minutes": 20016
+      },
+      "catscaler": {
+        "sla_violation_rate": 0.14588329336530775,
+        "cpu_util_avg": 0.34063943103869576,
+        "mem_util_avg": 0.6807420163480169,
+        "pods_avg": 21.542366107114308,
+        "pod_minutes": 431192.0,
+        "churn": 3662.0,
+        "scale_actions": 1991,
+        "minutes": 20016
+      }
+    },
+    "72": {
+      "oracle": {
+        "sla_violation_rate": 0.0,
+        "cpu_util_avg": 0.13753348182140518,
+        "mem_util_avg": 0.5591785513467323,
+        "pods_avg": 6.8306354916067145,
+        "pod_minutes": 136722.0,
+        "churn": 875.0,
+        "scale_actions": 837,
+        "minutes": 20016
+      },
+      "hpa": {
+        "sla_violation_rate": 0.0,
+        "cpu_util_avg": 0.1377475236044182,
+        "mem_util_avg": 0.5597268951392519,
+        "pods_avg": 6.831185051958434,
+        "pod_minutes": 136733.0,
+        "churn": 358.0,
+        "scale_actions": 305,
+        "minutes": 20016
+      },
+      "catscaler": {
+        "sla_violation_rate": 0.0,
+        "cpu_util_avg": 0.14104073649695503,
+        "mem_util_avg": 0.5779510208000359,
+        "pods_avg": 6.624100719424461,
+        "pod_minutes": 132588.0,
+        "churn": 396.0,
+        "scale_actions": 390,
+        "minutes": 20016
+      }
+    },
+    "195": {
+      "oracle": {
+        "sla_violation_rate": 0.0,
+        "cpu_util_avg": 0.34026557919025496,
+        "mem_util_avg": 0.47437810834614774,
+        "pods_avg": 2.17156274980016,
+        "pod_minutes": 43466.0,
+        "churn": 2542.0,
+        "scale_actions": 2433,
+        "minutes": 20016
+      },
+      "hpa": {
+        "sla_violation_rate": 0.0024480415667466025,
+        "cpu_util_avg": 0.3333025856653585,
+        "mem_util_avg": 0.4630914340743693,
+        "pods_avg": 2.2494004796163067,
+        "pod_minutes": 45024.0,
+        "churn": 816.0,
+        "scale_actions": 780,
+        "minutes": 20016
+      },
+      "catscaler": {
+        "sla_violation_rate": 0.008093525179856115,
+        "cpu_util_avg": 0.3484986907324357,
+        "mem_util_avg": 0.4723762706486219,
+        "pods_avg": 2.18060551558753,
+        "pod_minutes": 43647.0,
+        "churn": 590.0,
+        "scale_actions": 545,
+        "minutes": 20016
+      }
+    },
+    "27": {
+      "oracle": {
+        "sla_violation_rate": 0.0,
+        "cpu_util_avg": 0.49785265936292233,
+        "mem_util_avg": 0.5276825391448224,
+        "pods_avg": 6.80210831334932,
+        "pod_minutes": 136151.0,
+        "churn": 5140.0,
+        "scale_actions": 4334,
+        "minutes": 20016
+      },
+      "hpa": {
+        "sla_violation_rate": 0.0035971223021582736,
+        "cpu_util_avg": 0.4966004502407446,
+        "mem_util_avg": 0.5260369665300232,
+        "pods_avg": 6.858063549160671,
+        "pod_minutes": 137271.0,
+        "churn": 1602.0,
+        "scale_actions": 950,
+        "minutes": 20016
+      },
+      "catscaler": {
+        "sla_violation_rate": 0.005595523581135092,
+        "cpu_util_avg": 0.47171849230254587,
+        "mem_util_avg": 0.5017819938045568,
+        "pods_avg": 7.325689448441247,
+        "pod_minutes": 146631.0,
+        "churn": 970.0,
+        "scale_actions": 751,
+        "minutes": 20016
+      }
+    },
+    "65": {
+      "oracle": {
+        "sla_violation_rate": 0.0,
+        "cpu_util_avg": 0.5696629700683645,
+        "mem_util_avg": 0.26459900642939865,
+        "pods_avg": 9.728167466027179,
+        "pod_minutes": 194719.0,
+        "churn": 7471.0,
+        "scale_actions": 7268,
+        "minutes": 20016
+      },
+      "hpa": {
+        "sla_violation_rate": 0.0,
+        "cpu_util_avg": 0.5676103960359654,
+        "mem_util_avg": 0.26333461678471964,
+        "pods_avg": 9.776828537170264,
+        "pod_minutes": 195693.0,
+        "churn": 609.0,
+        "scale_actions": 436,
+        "minutes": 20016
+      },
+      "catscaler": {
+        "sla_violation_rate": 0.012739808153477219,
+        "cpu_util_avg": 0.7119730075173463,
+        "mem_util_avg": 0.33016411933792406,
+        "pods_avg": 7.802507993605116,
+        "pod_minutes": 156175.0,
+        "churn": 96.0,
+        "scale_actions": 53,
+        "minutes": 20016
+      }
+    },
+    "15": {
+      "oracle": {
+        "sla_violation_rate": 0.0,
+        "cpu_util_avg": 0.563251648283792,
+        "mem_util_avg": 0.3654388154717402,
+        "pods_avg": 49.55865307753797,
+        "pod_minutes": 991966.0,
+        "churn": 253998.0,
+        "scale_actions": 18699,
+        "minutes": 20016
+      },
+      "hpa": {
+        "sla_violation_rate": 0.04526378896882494,
+        "cpu_util_avg": 0.48035234410497785,
+        "mem_util_avg": 0.29302027317284546,
+        "pods_avg": 63.19559352517986,
+        "pod_minutes": 1264923.0,
+        "churn": 73751.0,
+        "scale_actions": 4671,
+        "minutes": 20016
+      },
+      "catscaler": {
+        "sla_violation_rate": 0.23626099120703437,
+        "cpu_util_avg": 0.6920731659151054,
+        "mem_util_avg": 0.38979134944894733,
+        "pods_avg": 42.90732414068745,
+        "pod_minutes": 858833.0,
+        "churn": 30145.0,
+        "scale_actions": 6058,
+        "minutes": 20016
+      }
+    },
+    "150": {
+      "oracle": {
+        "sla_violation_rate": 0.0,
+        "cpu_util_avg": 0.26698289812402537,
+        "mem_util_avg": 0.5812814074745188,
+        "pods_avg": 14.722621902478018,
+        "pod_minutes": 294688.0,
+        "churn": 1298.0,
+        "scale_actions": 1208,
+        "minutes": 20016
+      },
+      "hpa": {
+        "sla_violation_rate": 0.0007993605115907274,
+        "cpu_util_avg": 0.26725740613397214,
+        "mem_util_avg": 0.5795569059895934,
+        "pods_avg": 14.777128297362111,
+        "pod_minutes": 295779.0,
+        "churn": 307.0,
+        "scale_actions": 178,
+        "minutes": 20016
+      },
+      "catscaler": {
+        "sla_violation_rate": 0.0,
+        "cpu_util_avg": 0.27308371269970855,
+        "mem_util_avg": 0.6062171657243172,
+        "pods_avg": 14.235561550759392,
+        "pod_minutes": 284939.0,
+        "churn": 941.0,
+        "scale_actions": 760,
+        "minutes": 20016
+      }
+    },
+    "33": {
+      "oracle": {
+        "sla_violation_rate": 0.0,
+        "cpu_util_avg": 0.3739481795400739,
+        "mem_util_avg": 0.5914885285908505,
+        "pods_avg": 33.08962829736211,
+        "pod_minutes": 662322.0,
+        "churn": 711.0,
+        "scale_actions": 582,
+        "minutes": 20016
+      },
+      "hpa": {
+        "sla_violation_rate": 0.00014988009592326138,
+        "cpu_util_avg": 0.3806590170022861,
+        "mem_util_avg": 0.6020710301565231,
+        "pods_avg": 32.58887889688249,
+        "pod_minutes": 652299.0,
+        "churn": 162.0,
+        "scale_actions": 29,
+        "minutes": 20016
+      },
+      "catscaler": {
+        "sla_violation_rate": 0.00034972022382094326,
+        "cpu_util_avg": 0.3727105927077348,
+        "mem_util_avg": 0.6000639968109447,
+        "pods_avg": 32.662470023980816,
+        "pod_minutes": 653772.0,
+        "churn": 1313.0,
+        "scale_actions": 1008,
+        "minutes": 20016
+      }
+    }
+  }
+}

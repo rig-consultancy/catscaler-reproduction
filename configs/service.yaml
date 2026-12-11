@@ -1,0 +1,33 @@
+# CATScaler service configuration (mounted as a ConfigMap in the cluster).
+scaler_path: outputs/scaler/lightgbm_scaler.joblib
+# forecaster_ckpt defaults to the checkpoint the scaler was trained with
+device: cpu
+port: 8080
+prometheus_url: http://prometheus-server.monitoring.svc:80
+namespace: default
+in_cluster: true
+forecast_every_s: 600    # re-forecast every 10 min
+tick_s: 15               # manager loop tick
+cooldown_s: 180          # scaling cool-down (Fig. 4)
+startup_s: 60            # pre-scale this far ahead of the predicted need
+
+apis:
+  - name: demo-api                 # Deployment name
+    min_pods: 1
+    max_pods: 20
+    initial_replicas: 2
+    cpu_limit: 0.5                 # cores per pod (matches the Deployment's limit)
+    memory_limit: 512              # MB per pod
+    cpu_exp: 0.6                   # target average CPU utilisation
+    mem_exp: 0.6
+    queries:                       # 1-min resolution PromQL, one series each
+      cpu_usage: >-
+        sum(rate(container_cpu_usage_seconds_total{namespace="default",pod=~"demo-api-.*",container!=""}[1m]))
+        / (0.5 * kube_deployment_status_replicas{namespace="default",deployment="demo-api"})
+      memory_usage: >-
+        sum(container_memory_working_set_bytes{namespace="default",pod=~"demo-api-.*",container!=""}) / 1048576
+        / (512 * kube_deployment_status_replicas{namespace="default",deployment="demo-api"})
+      requests: >-
+        sum(rate(http_requests_total{namespace="default",service="demo-api"}[1m])) * 60
+      instances: >-
+        kube_deployment_status_replicas{namespace="default",deployment="demo-api"}

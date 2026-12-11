@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+data/huawei_private/raw/
+data/huawei_private/_downloads/
+data/huawei_private/*.npz
+outputs/**/*.pt
+outputs/**/*.npz
+outputs/**/*.joblib
+outputs/logs/
+outputs/*.log
+.pytest_cache/

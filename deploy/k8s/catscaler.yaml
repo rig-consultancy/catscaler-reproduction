@@ -1,0 +1,134 @@
+# CATScaler controller: Deployment + RBAC to scale Deployments + Service.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: catscaler
+  namespace: default
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: catscaler-scaler
+  namespace: default
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "deployments/scale"]
+    verbs: ["get", "list", "patch", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: catscaler-scaler
+  namespace: default
+subjects:
+  - kind: ServiceAccount
+    name: catscaler
+    namespace: default
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: catscaler-scaler
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: catscaler-config
+  namespace: default
+data:
+  service.yaml: |
+    # copy configs/service.yaml here, with paths under /models
+    scaler_path: /models/scaler/lightgbm_scaler.joblib
+    device: cpu
+    port: 8080
+    prometheus_url: http://prometheus-server.monitoring.svc:80
+    namespace: default
+    in_cluster: true
+    forecast_every_s: 600
+    tick_s: 15
+    cooldown_s: 180
+    startup_s: 60
+    apis: []
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catscaler
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: catscaler}
+  template:
+    metadata:
+      labels: {app: catscaler}
+    spec:
+      serviceAccountName: catscaler
+      containers:
+        - name: catscaler
+          image: catscaler:latest
+          imagePullPolicy: IfNotPresent
+          args: ["--config", "/config/service.yaml"]
+          ports: [{containerPort: 8080}]
+          readinessProbe:
+            httpGet: {path: /healthz, port: 8080}
+            initialDelaySeconds: 10
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          volumeMounts:
+            - {name: config, mountPath: /config}
+            - {name: models, mountPath: /models}
+      volumes:
+        - name: config
+          configMap: {name: catscaler-config}
+        - name: models
+          persistentVolumeClaim: {claimName: catscaler-models}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: catscaler-models
+  namespace: default
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 2Gi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: catscaler
+  namespace: default
+spec:
+  selector: {app: catscaler}
+  ports: [{port: 8080, targetPort: 8080}]
+---
+# Periodic retraining (paper: Kubernetes CronJob keeps the model current).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: catscaler-retrain
+  namespace: default
+spec:
+  schedule: "0 3 * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: retrain
+              image: catscaler:latest
+              command: ["sh", "-c"]
+              args:
+                - >-
+                  python -m catscaler.train --model catscaler --targets 0 1 --run-name catscaler_cpumem_P144
+                  --out /models &&
+                  python -m catscaler.scaling.train_scaler --ckpt /models/catscaler_cpumem_P144/best.pt
+                  --out /models/scaler
+              volumeMounts:
+                - {name: models, mountPath: /models}
+          volumes:
+            - name: models
+              persistentVolumeClaim: {claimName: catscaler-models}
